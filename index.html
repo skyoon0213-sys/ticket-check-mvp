@@ -41,7 +41,7 @@ body{background-color:var(--paper);background-image:radial-gradient(ellipse at 1
 body{font-family:'IBM Plex Sans KR',-apple-system,BlinkMacSystemFont,sans-serif}.brand,h2,h3,.pass-title,.feature h3,.counter{font-family:'Black Han Sans','IBM Plex Sans KR',sans-serif;font-weight:400}.gig-title,.pass-stub strong{font-family:Impact,'Arial Black',sans-serif}.gig-meta h2{line-height:.9}.pass-title{letter-spacing:-.5px}.brand{letter-spacing:-1px}input,textarea,select{font-family:'IBM Plex Sans KR',sans-serif}button{font-family:'IBM Plex Sans KR',sans-serif}.result h3{line-height:1.55}
 .home-brand{border:0;padding:0;background:none;color:#cf4520;text-align:left}.brand-title{font-family:Impact,'Arial Narrow','Arial Black',sans-serif;font-weight:950;line-height:.98;letter-spacing:-.3px;transform:skew(-5deg);white-space:nowrap;text-shadow:.3px 0 currentColor,-.3px 0 currentColor}h2[tabindex="-1"]:focus{outline:none}
 </style>
-<link rel="stylesheet" href="/assets/trade-records.css">
+<link rel="stylesheet" href="./assets/trade-records.css">
 </head>
 <body>
 <header><button class="brand home-brand" id="brand-home" aria-label="티켓체크 첫 화면"><span class="mark" aria-hidden="true">✓</span><span class="brand-title" lang="en">TICKET CHECK</span></button><div class="header-right"><span class="pill">BETA · 체험 버전</span><button class="text-btn small" id="logout" hidden>로그아웃</button></div></header>
@@ -88,7 +88,8 @@ body{font-family:'IBM Plex Sans KR',-apple-system,BlinkMacSystemFont,sans-serif}
         <div><label for="record-link">받은 예매·결제 링크 <span class="muted">(선택)</span></label><input type="text" id="record-link" inputmode="url" maxlength="500" placeholder="https://…" autocomplete="off"></div>
       </div>
       <p class="small muted">입력 자료는 브라우저에서만 비교해요. 예매처 연동 준비 중 · 발급, 취소, 양도 완료 상태는 공식 예매처에서 확인해 주세요.</p>
-      <button class="btn" type="submit">자료 대조하기</button>
+      <button class="btn" id="record-compare" type="submit" disabled>자료 대조하기</button>
+      <p id="record-compare-message" class="small" role="status" hidden></p>
     </div>
 
     <div class="card record-card" id="record-findings" aria-live="polite" hidden>
@@ -160,6 +161,7 @@ const loginClient=window.supabase?.createClient(SUPABASE_URL,SUPABASE_PUBLISHABL
 function show(screen){if(['tools','apply'].includes(screen)&&!loggedIn)screen='login';screens.forEach(id=>$(id).hidden=id!==screen);['step1','step2','step3'].forEach((id,i)=>$(id).classList.toggle('active',i===(['tools','records'].includes(screen)?1:screen==='apply'?2:0)));$('logout').hidden=!loggedIn;window.scrollTo({top:0,behavior:'instant'});const focus={login:'login-title',tools:'tools-title',apply:'apply-title',records:'records-title'}[screen];if(focus)$(focus).focus();}
 $('brand-home').onclick=()=>show('landing');$('start').onclick=()=>show(loggedIn?'tools':'login');$('back-home').onclick=()=>show('landing');
 $('start-records').onclick=$('tools-records').onclick=()=>show('records');
+$('record-form').addEventListener('submit',event=>event.preventDefault());
 $('record-back').onclick=()=>show('landing');
 window.ticketRecordLogin=()=>{sessionStorage.setItem('ticket-login-view','records');show('login');};
 window.ticketRecordSession=()=>({client:loginClient,userId:currentUser?.id});
@@ -263,7 +265,7 @@ $('apply-form').onsubmit=async e=>{
   }
 };
 </script>
-<script src="/assets/vendor/jszip.min.js" defer></script>
-<script type="module" src="/assets/trade-records.mjs"></script>
+<script src="./assets/vendor/jszip.min.js" defer></script>
+<script src="./assets/trade-records.js" defer></script>
 </body>
 </html>

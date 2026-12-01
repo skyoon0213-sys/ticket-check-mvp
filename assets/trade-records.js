@@ -1,3 +1,5 @@
+'use strict';
+
 const columns = [
   ['공연', /^(?:공연(?:명)?|행사명|공연 제목)\s*[:：]\s*(.+)$/i],
   ['회차', /^(?:회차|공연일시|공연 일시|공연일|공연 날짜|일시|날짜)\s*[:：]\s*(.+)$/i],
@@ -72,7 +74,7 @@ function readField(text, label, pattern, source) {
   return [...new Set(matches.map(value => value.slice(0, 180)))];
 }
 
-export function compareTrade(input) {
+function compareTrade(input) {
   return columns.map(([label, pattern]) => {
     const entries = Object.entries(sources).flatMap(([key, source]) => {
       if (key === 'booking' && (label === '양도가' || label === '전달 기한')) return [];
@@ -86,7 +88,7 @@ export function compareTrade(input) {
   });
 }
 
-export function inspectLinks(input) {
+function inspectLinks(input) {
   const domains = Object.hasOwn(issuerDomains, input.issuer) ? issuerDomains[input.issuer] : undefined;
   const messages = [input.listing, input.dm].filter(Boolean).join('\n');
   const candidates = [input.link?.trim(), ...messages.matchAll(/https?:\/\/[^\s<>"']+/gi)].filter(Boolean);
@@ -198,9 +200,10 @@ function useReportDownload(blob, fileName) {
   setTimeout(() => URL.revokeObjectURL(link.href), 30000);
 }
 
-export function initTradeRecords(document, window) {
+function initTradeRecords(document, window, scriptURL) {
   const $ = id => document.getElementById(id);
   const form = $('record-form');
+  const compareMessage = $('record-compare-message');
   const fieldNames = Object.keys(sources).concat('issuer', 'link');
   const fileInputs = new Map();
   const receiptSessions = new WeakMap();
@@ -267,6 +270,7 @@ export function initTradeRecords(document, window) {
     $('record-ocr-text').value = '';
     for (const name of fieldNames) $('record-' + name).value = draft.fields[name] || '';
     $('record-findings').hidden = true;
+    compareMessage.hidden = true;
     renderEvidence();
     renderEvents();
     renderReceipt();
@@ -276,10 +280,12 @@ export function initTradeRecords(document, window) {
   function showComparison() {
     const fields = formValues();
     if (![fields.listing, fields.dm, fields.booking, fields.link].some(Boolean)) {
-      status('대조할 양도글, DM, 예매 자료 또는 링크를 입력해 주세요.');
+      compareMessage.hidden = false;
+      compareMessage.textContent = '양도글, DM, 예매 자료, 링크 중 하나를 입력해 주세요.';
       $('record-listing').focus();
       return;
     }
+    compareMessage.hidden = true;
     const comparison = compareTrade(fields);
     $('record-result-intro').textContent = comparison.filter(item => item.status === '불일치').length + '개 항목이 서로 달라요. 아래 근거를 보고 확인해 주세요.';
     const items = comparison.map(item => [
@@ -350,6 +356,10 @@ export function initTradeRecords(document, window) {
     remove.setAttribute('aria-label', label + ' 첨부 빼기');
     remove.hidden = true;
     scan.onclick = () => withRecord(async () => {
+      if (window.location.protocol === 'file:') {
+        status('파일을 바로 열면 이미지 글자를 읽을 수 없어요. 글자를 직접 붙여 넣거나 공개 사이트에서 다시 시도해 주세요.');
+        return;
+      }
       const ownerEpoch = epoch;
       $('record-ocr-preview').hidden = true;
       status('이미지 글자를 읽고 있어요. 처음에는 시간이 조금 걸려요.');
@@ -359,8 +369,8 @@ export function initTradeRecords(document, window) {
           status('가로·세로가 더 작은 이미지로 다시 첨부해 주세요.');
           return;
         }
-        const { default: Tesseract } = await import('./vendor/ocr/tesseract.mjs');
-        const ocrPath = new URL('./vendor/ocr/', import.meta.url);
+        const ocrPath = new URL('./vendor/ocr/', scriptURL);
+        const { default: Tesseract } = await import(new URL('tesseract.mjs', ocrPath).href);
         let timedOut = false;
         let timer;
         const ready = Tesseract.createWorker('kor+eng', 1, {
@@ -469,7 +479,10 @@ export function initTradeRecords(document, window) {
   form.onsubmit = event => { event.preventDefault(); showComparison(); };
   form.oninput = event => {
     ++revision;
-    if (fieldNames.some(name => event.target.id === 'record-' + name)) $('record-findings').hidden = true;
+    if (fieldNames.some(name => event.target.id === 'record-' + name)) {
+      $('record-findings').hidden = true;
+      compareMessage.hidden = true;
+    }
   };
   $('record-sample').onclick = () => {
     if (Object.values(formValues()).some(Boolean) || Object.keys(draft.attachments).length || draft.events.length) {
@@ -658,6 +671,11 @@ export function initTradeRecords(document, window) {
     void recoverDraft(Boolean(userId && window.sessionStorage.getItem(loginDraftKey)));
   }
   renderDraft();
+  $('record-compare').disabled = false;
 }
 
-if (typeof window !== 'undefined' && document.getElementById('record-form')) initTradeRecords(document, window);
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { compareTrade, inspectLinks };
+} else if (document.getElementById('record-form')) {
+  initTradeRecords(document, window, document.currentScript.src);
+}
