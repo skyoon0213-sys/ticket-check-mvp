@@ -1,0 +1,48 @@
+.record-header, .record-promo, .record-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px;
+}
+.record-header { margin-bottom: 20px; }
+.record-header p, .record-promo p, .record-section-head h3 { margin: 0; }
+.record-promo { margin-top: 22px; }
+.record-promo strong, .record-price strong { color: #a1361b; }
+.record-price { flex: 0 0 auto; font-size: .9rem; }
+.record-card { margin-bottom: 18px; }
+.record-sources, .record-event-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0,1fr));
+  gap: 12px;
+}
+.record-event-row { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto; align-items: end; }
+.record-evidence, .record-events { padding: 0; margin: 12px 0 0; }
+.record-evidence li, .record-events li {
+  list-style: none;
+  display: grid;
+  grid-template-columns: minmax(0,1fr) minmax(0,1fr) auto;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.record-evidence label { margin: 0; }
+.record-evidence input { padding: 8px; }
+.record-evidence .text-btn { min-height: 44px; white-space: nowrap; }
+.record-events li { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto; }
+@media (max-width: 700px) {
+  .record-header, .record-promo, .record-section-head { align-items: stretch; flex-direction: column; }
+  .record-sources, .record-event-row { grid-template-columns: 1fr; gap: 5px; }
+  .record-evidence li, .record-events li { grid-template-columns: minmax(0,1fr) auto; }
+  .record-evidence label, .record-events time { grid-column: 1 / -1; }
+}
+@media print {
+  @page { margin: 17mm; }
+  body:has(#record-print-sheet:not([hidden])) { background: white; color: black; }
+  body:has(#record-print-sheet:not([hidden]))::before { display: none; }
+  body:has(#record-print-sheet:not([hidden])) > :not(#record-print-sheet) { display: none !important; }
+  #record-print-sheet { font: 11pt/1.55 sans-serif; word-break: keep-all; overflow-wrap: anywhere; }
+  #record-print-sheet li, #record-print-sheet p { break-inside: avoid; }
+  #record-print-sheet small { display: block; }
+}
